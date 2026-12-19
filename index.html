@@ -1,0 +1,683 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My Habit Streak</title>
+    <style>
+        :root {
+            /* Vibrant Background Gradient */
+            --bg-gradient: linear-gradient(135deg, #8ec5fc 0%, #e0c3fc 100%);
+            
+            /* Glassmorphism Variables */
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            
+            /* Accents */
+            --primary: #ffbd59;
+            --primary-grad: linear-gradient(135deg, #ffcf70, #ff9a44);
+            --text-main: #2d3436;
+            --text-muted: #636e72;
+            --success: #00cec9;
+            
+            /* Task Priorities */
+            --p1-color: #ff7675;
+            --p2-color: #fdcb6e;
+            --p3-color: #74b9ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+
+        /* --- Glass Container --- */
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            padding: 25px 20px;
+            border-radius: 24px;
+            box-shadow: var(--glass-shadow);
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin: 0 0 10px 0;
+            color: #2d3436;
+            text-shadow: 0 2px 4px rgba(255,255,255,0.5);
+        }
+
+        .streak-counter {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            display: inline-block;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+
+        /* --- Calendar Controls --- */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .calendar-header button {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid var(--glass-border);
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .calendar-header button:active {
+            transform: scale(0.9);
+        }
+
+        .calendar-header h2 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        /* --- Calendar Grid --- */
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+
+        .day:active {
+            transform: scale(0.92);
+        }
+
+        .day.done {
+            background: var(--primary-grad);
+            color: white;
+            border: none;
+            box-shadow: 0 6px 15px rgba(255, 154, 68, 0.4);
+            transform: scale(1.05);
+        }
+
+        .day .star {
+            font-size: 1.4rem;
+            display: none;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .day.done .star {
+            display: block;
+        }
+
+        .day.done .date-num {
+            display: none; 
+        }
+
+        /* --- Modal Styles --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 15px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.8);
+            padding: 25px 20px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 420px;
+            text-align: left;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h3 {
+            text-align: center;
+            margin-top: 0;
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+        }
+
+        @keyframes popIn {
+            0% { transform: translateY(20px) scale(0.9); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .day-status {
+            text-align: center;
+            font-weight: 700;
+            padding: 12px;
+            border-radius: 16px;
+            margin-bottom: 15px;
+            background: rgba(0,0,0,0.05);
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .day-status.completed {
+            background: var(--primary-grad);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 154, 68, 0.3);
+        }
+
+        /* --- Task Input Area --- */
+        .task-adder {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap; /* Helps on very small screens */
+        }
+
+        .task-adder input[type="text"], .task-adder select, textarea {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .task-adder input[type="text"]:focus, textarea:focus {
+            border-color: var(--success);
+        }
+
+        .task-adder input[type="text"] {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .task-adder select {
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .task-adder button {
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: transform 0.1s;
+        }
+
+        .task-adder button:active {
+            transform: scale(0.95);
+        }
+
+        /* --- Task List --- */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255,255,255,0.9);
+            padding: 12px 15px;
+            border-radius: 16px;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            transition: all 0.2s;
+        }
+
+        .task-item input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--success);
+        }
+
+        .task-item .task-text {
+            flex: 1;
+            font-size: 1rem;
+            word-break: break-word;
+            font-weight: 500;
+        }
+
+        .task-item.completed {
+            opacity: 0.7;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .priority-badge {
+            font-size: 0.75rem;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 8px;
+            color: white;
+        }
+
+        .p1 { background: var(--p1-color); }
+        .p2 { background: var(--p2-color); color: #333; }
+        .p3 { background: var(--p3-color); color: #333; }
+
+        .task-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+        .task-actions button:hover { opacity: 1; }
+
+        /* --- Textarea & Save Buttons --- */
+        textarea {
+            width: 100%;
+            height: 80px;
+            resize: none;
+            margin-bottom: 15px;
+        }
+
+        .save-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 8px;
+            box-shadow: 0 6px 15px rgba(0, 206, 201, 0.3);
+            transition: transform 0.1s;
+        }
+        
+        .save-btn:active { transform: scale(0.98); }
+
+        .close-btn {
+            background: rgba(0,0,0,0.05);
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 16px;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .close-btn:active { background: rgba(0,0,0,0.1); }
+
+        /* --- Mobile Adjustments --- */
+        @media (max-width: 400px) {
+            .container { padding: 20px 15px; }
+            .calendar-grid { gap: 5px; }
+            .day { font-size: 1rem; border-radius: 10px; }
+            .calendar-header h2 { font-size: 1.1rem; }
+            .task-adder { flex-direction: column; }
+            .task-adder button, .task-adder select { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🌟 Habit Tracker</h1>
+        <div class="streak-counter">Streak: <span id="streakCount">0</span> 🔥</div>
+        
+        <div class="calendar-header">
+            <button id="prevBtn">⬅️</button>
+            <h2 id="monthDisplay">Month</h2>
+            <button id="nextBtn">➡️</button>
+        </div>
+
+        <div class="weekdays">
+            <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="modal" id="taskModal">
+        <div class="modal-content">
+            <h3 id="modalDateDisplay">Date</h3>
+            
+            <div id="dayStatus" class="day-status">Pending... ⏳</div>
+
+            <div class="task-adder">
+                <input type="text" id="newTaskInput" placeholder="Add a task...">
+                <select id="newPriority">
+                    <option value="P1">P1</option>
+                    <option value="P2">P2</option>
+                    <option value="P3">P3</option>
+                </select>
+                <button id="addTaskBtn">Add</button>
+            </div>
+
+            <div id="taskList" class="task-list"></div>
+
+            <textarea id="noteInput" placeholder="Add a note... (optional)"></textarea>
+            
+            <button class="save-btn" id="saveBtn">Save Yay! 🎉</button>
+            <button class="close-btn" id="closeBtn">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. State Variables ---
+        let currentDate = new Date();
+        let selectedDateString = "";
+        let currentModalTasks = []; 
+        let currentDayDone = false;
+        let editingTaskId = null;
+        
+        // Load stored data from browser cache
+        let habitData = JSON.parse(localStorage.getItem('habitStreakData')) || {};
+
+        // DOM Elements
+        const calendarGrid = document.getElementById('calendarGrid');
+        const monthDisplay = document.getElementById('monthDisplay');
+        const streakCountDisplay = document.getElementById('streakCount');
+        const modal = document.getElementById('taskModal');
+        const modalDateDisplay = document.getElementById('modalDateDisplay');
+        const noteInput = document.getElementById('noteInput');
+        const newTaskInput = document.getElementById('newTaskInput');
+        const newPriority = document.getElementById('newPriority');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+        const dayStatus = document.getElementById('dayStatus');
+
+        // --- 2. Calendar Logic ---
+        function renderCalendar() {
+            calendarGrid.innerHTML = "";
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            const options = { month: 'long', year: 'numeric' };
+            monthDisplay.innerText = currentDate.toLocaleDateString('en-US', options);
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const lastDay = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                calendarGrid.appendChild(document.createElement('div'));
+            }
+
+            for (let i = 1; i <= lastDay; i++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.classList.add('day');
+                const dateString = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                
+                dayDiv.innerHTML = `
+                    <span class="date-num">${i}</span>
+                    <span class="star">⭐</span>
+                `;
+
+                if (habitData[dateString] && habitData[dateString].done) {
+                    dayDiv.classList.add('done');
+                }
+
+                dayDiv.addEventListener('click', () => openModal(dateString, i, month, year));
+                calendarGrid.appendChild(dayDiv);
+            }
+            updateStreak();
+        }
+
+        // --- 3. Streak Calculation ---
+        function updateStreak() {
+            let streak = 0;
+            let checkDate = new Date(); 
+            
+            while (true) {
+                const year = checkDate.getFullYear();
+                const month = String(checkDate.getMonth() + 1).padStart(2, '0');
+                const day = String(checkDate.getDate()).padStart(2, '0');
+                const dateString = `${year}-${month}-${day}`;
+
+                if (habitData[dateString] && habitData[dateString].done) {
+                    streak++;
+                    checkDate.setDate(checkDate.getDate() - 1);
+                } else {
+                    const todayStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+                    if (dateString === todayStr) {
+                        checkDate.setDate(checkDate.getDate() - 1);
+                        continue; 
+                    } else {
+                        break; 
+                    }
+                }
+            }
+            streakCountDisplay.innerText = streak;
+        }
+
+        // --- 4. Modal & Task Logic ---
+        function openModal(dateStr, dayNum, month, year) {
+            selectedDateString = dateStr;
+            const displayDate = new Date(year, month, dayNum);
+            modalDateDisplay.innerText = displayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            const currentData = habitData[selectedDateString] || { done: false, note: "", tasks: [] };
+            
+            currentModalTasks = currentData.tasks ? [...currentData.tasks] : [];
+            currentDayDone = currentData.done;
+            noteInput.value = currentData.note || "";
+            
+            resetInput();
+            renderTasks();
+            modal.classList.add('active');
+        }
+
+        function resetInput() {
+            newTaskInput.value = "";
+            newPriority.value = "P1";
+            editingTaskId = null;
+            addTaskBtn.innerText = "Add";
+        }
+
+        function addTask() {
+            const text = newTaskInput.value.trim();
+            if (!text) return;
+            const priority = newPriority.value;
+
+            if (editingTaskId) {
+                const task = currentModalTasks.find(t => t.id === editingTaskId);
+                if (task) {
+                    task.text = text;
+                    task.priority = priority;
+                }
+                resetInput();
+            } else {
+                currentModalTasks.push({
+                    id: Date.now(),
+                    text: text,
+                    priority: priority,
+                    done: false
+                });
+                newTaskInput.value = "";
+            }
+            renderTasks();
+        }
+
+        function editTask(id) {
+            const task = currentModalTasks.find(t => t.id === id);
+            if (task) {
+                newTaskInput.value = task.text;
+                newPriority.value = task.priority;
+                editingTaskId = id;
+                addTaskBtn.innerText = "Update";
+                newTaskInput.focus();
+            }
+        }
+
+        function deleteTask(id) {
+            currentModalTasks = currentModalTasks.filter(t => t.id !== id);
+            if (editingTaskId === id) resetInput();
+            renderTasks();
+        }
+
+        function renderTasks() {
+            taskList.innerHTML = "";
+            
+            currentModalTasks.sort((a, b) => a.priority.localeCompare(b.priority));
+
+            currentModalTasks.forEach((task) => {
+                const item = document.createElement('div');
+                item.className = `task-item ${task.done ? 'completed' : ''}`;
+                
+                item.innerHTML = `
+                    <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${task.id})">
+                    <span class="priority-badge ${task.priority.toLowerCase()}">${task.priority}</span>
+                    <span class="task-text">${task.text}</span>
+                    <div class="task-actions">
+                        <button onclick="editTask(${task.id})" title="Edit">✏️</button>
+                        <button onclick="deleteTask(${task.id})" title="Delete">🗑️</button>
+                    </div>
+                `;
+                taskList.appendChild(item);
+            });
+
+            checkAutoCompletion();
+        }
+
+        function toggleTask(id) {
+            const task = currentModalTasks.find(t => t.id === id);
+            if (task) {
+                task.done = !task.done;
+                renderTasks();
+            }
+        }
+
+        function checkAutoCompletion() {
+            if (currentModalTasks.length > 0 && currentModalTasks.every(t => t.done)) {
+                currentDayDone = true;
+                dayStatus.innerText = "All Tasks Complete! ⭐";
+                dayStatus.classList.add('completed');
+            } else {
+                currentDayDone = false;
+                dayStatus.innerText = "Tasks Pending... ⏳";
+                dayStatus.classList.remove('completed');
+            }
+
+            if (currentModalTasks.length === 0) {
+                 dayStatus.innerText = "Add a task to build your streak!";
+            }
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        function saveData() {
+            habitData[selectedDateString] = {
+                done: currentDayDone,
+                note: noteInput.value,
+                tasks: currentModalTasks
+            };
+            localStorage.setItem('habitStreakData', JSON.stringify(habitData));
+            closeModal();
+            renderCalendar(); 
+        }
+
+        // --- 5. Event Listeners ---
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        });
+
+        document.getElementById('closeBtn').addEventListener('click', closeModal);
+        document.getElementById('saveBtn').addEventListener('click', saveData);
+        addTaskBtn.addEventListener('click', addTask);
+        
+        newTaskInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addTask();
+        });
+
+        renderCalendar();
+    </script>
+</body>
+</html>
